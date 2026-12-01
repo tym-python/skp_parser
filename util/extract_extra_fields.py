@@ -11,7 +11,7 @@
 import json
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, Optional
-
+from parser.field_mapping import clean_amount,header_unit
 from util.db_util import AsyncDB
 from util.log_util import get_logger
 
@@ -19,17 +19,20 @@ logger = get_logger(__name__)
 
 
 
-def to_number(value: Any) -> Optional[Decimal]:
+def to_number(value: Any,key) -> Optional[Decimal]:
     """尽量转 Decimal;转不了返回 None。"""
+    unit_scale = header_unit(key)
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return Decimal(str(value))
+        return clean_amount(value, unit_scale=unit_scale, textType='cell')
+        # return Decimal(str(value))
     s = str(value).strip().replace(',', '')
     if not s:
         return None
     try:
-        return Decimal(s)
+        return clean_amount(value, unit_scale=unit_scale, textType='cell')
+        # return Decimal(s)
     except InvalidOperation:
         return None
 
@@ -74,7 +77,7 @@ async def extract_extra_fields(con_id=0,dbkey='') -> None:
                     if not new_val:
                         continue
                 else:
-                    new_val = to_number(extra[key])
+                    new_val = to_number(extra[key],key)
                     if new_val is None:
                         logger.warning(f"数据id={row['id']} {key}值无法转数值: {extra[key]!r},跳过")
                         continue
@@ -105,14 +108,22 @@ if __name__ == '__main__':
     # extra_info 中的 key -> skp_project 列名(同时作为列名白名单,防注入)
     FIELD_TO_COLUMN: Dict[str, str] = {
         # '年度投资计划（万元）': 'annual_investment',
+        # '2025 年计划投资（亿元）': 'annual_investment',
         # '2021年主要前期工作内容': 'annual_goal',
-        '2022年计划达到的工程形象进度': 'annual_goal',
+        # '2022年计划达到的工程形象进度': 'annual_goal',
+        # '2022年计划': 'annual_goal',
+        # '2022年度建设任务': 'annual_goal',
+        '所属县（市）': 'location',
+        # '2025 年计划完成形象进度': 'annual_goal',
+        # '主要形象进度计划': 'annual_goal',
+        # 2025年重点项目\31浙江省2025年重点项目清单\关于印发《浙江省扩大有效投资“千项万亿”工程2025年实施计划第一批重大项目》的通知.xlsx
+        # 2022年重点项目\04重庆市2022年重点项目清单\忠县2022年\忠县2022年度县级重点项目实施计划表.xls   年金额和目标搞混了？
     }
 
     # 字符串类型目标列:值无需转数值,原样写入
-    STRING_COLUMNS = {'annual_goal'}
+    STRING_COLUMNS = {'annual_goal','location'}
 
-    con_id = 73
+    con_id = 940
     dbkey = 'db220'
     # dbkey = ''
     asyncio.run(extract_extra_fields(con_id,dbkey))
