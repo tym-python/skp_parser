@@ -4,7 +4,7 @@
 - Windows → local(127.0.0.1)
 - Linux → db252(192.168.1.252)
 
-连接配置见 util/db_config.py,表结构与 skillDraft.md 中定义一致。
+连接配置见 util/db_config.py,表结构与 readMe.md 中定义一致。
 用法:
     async with AsyncDB() as db:
         await db.init_db()
